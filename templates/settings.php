@@ -3,15 +3,7 @@
      exit;
  } 
  $forms=vxcf_form::get_forms();
- $forms_arr=array();
- foreach($forms as $k=>$v){
-     if(in_array($k,array('vf'))){ continue; }
-     if(!empty($v['forms'])){
-   foreach($v['forms'] as $form_id=>$form_title){
-     $forms_arr[$k.'_'.$form_id]=$v['label'].' - '.$form_title;    
-   }       
-     }
- }
+ $forms_arr=vxcf_form::forms_list($forms);
 ?>
 <style type="text/css">
   .crm_fields_table{
@@ -131,34 +123,20 @@ $(".sf_login").click(function(e){
   ?> 
   <tr>
   <th scope="row"><label for="vx_form_cf">
-  <?php _e('Track Forms', 'contact-form-entries'); ?>
+  <?php _e('Do Not Track Forms', 'contact-form-entries'); ?>
   </label>
   </th>
   <td>
 <?php
-$saved_forms=!empty($meta['save_forms']) ? $meta['save_forms'] : array();
-/*$all_forms['cf']='Contact Form 7'; 
-$all_forms['fd']='Formidable Forms'; 
-//$all_forms['fs']='Fast Secure Contact Forms'; 
-$all_forms['jp']='Jetpack Contact Forms'; 
-$all_forms['na']='Ninja Forms'; 
-$all_forms['qu']='Quform Forms'; 
-$all_forms['c2']='CForms2 Forms'; 
-$all_forms['ca']='Caldera Forms'; 
-$all_forms['ul']='Ultimate Contact Form Builder';
-$all_forms['be']='BestSoft Contact Forms';  
-$all_forms['gf']='Gravity Forms';  
-$all_forms['vf']='CRM Forms';  
-$all_forms['wc']='WooCommerce';  
-$all_forms['wp']='WP Forms';  
-*/
+$saved_forms=!empty($meta['disable_track']) ? $meta['disable_track'] : array();
+
 foreach($forms_arr as $k=>$v){
+
 ?>
-<p><label for="vx_form_<?php echo $k ?>"><input type="checkbox" name="meta[save_forms][<?php echo $k ?>]" value="yes" <?php if(!isset($meta['forms_saved']) || vxcf_form::post($k,$saved_forms) == "yes"){echo 'checked="checked"';} ?> id="vx_form_<?php echo $k ?>"><?php echo $v; ?></label></p>
+<p><label for="vx_form_<?php echo $k ?>"><input type="checkbox" name="meta[disable_track][<?php echo $k ?>]" value="yes" <?php if(vxcf_form::post($k,$saved_forms) == "yes"){echo 'checked="checked"';} ?> id="vx_form_<?php echo $k ?>"><?php echo $v; ?></label></p>
 <?php 
 } 
 ?>
-<input type="hidden" name="meta[forms_saved]" value="yes"> 
 </td>
 </tr>
 <?php } ?>  
@@ -213,7 +191,7 @@ foreach($forms_arr as $k=>$v){
   <li><code>form-id</code> - <?php _e('Specify form-id (e.g., form-id="cf_8")', 'contact-form-entries'); ?></li>
   <li><code>form-name</code> or <code>form-id</code> - <?php _e('At least one of these attributes is required, others are optional', 'contact-form-entries'); ?></li>
   <li><code>col-start</code> - <?php _e('Identify which column will start the table (e.g., col-start="2")', 'contact-form-entries'); ?></li>
-  <li><code>cols</code> - <?php _e('Specify how many columns the table will display (e.g., cols="6")', 'contact-form-entries'); ?></li>
+  <li><code>cols</code> - <?php _e('Specify how many columns the table will display (e.g., cols="6"), Do not set this parameter if you are using col-labels', 'contact-form-entries'); ?></li>
   <li><code>col-labels</code> - <?php _e('Using labels, identify which columns the table will display (e.g., col-labels="Last name, First name")', 'contact-form-entries'); ?></li>
   <li><code>font-size</code> - <?php _e('List the table font size', 'contact-form-entries'); ?></li>
   <li><code>class</code> - <?php _e('Set the class name of the table', 'contact-form-entries'); ?></li>
@@ -230,9 +208,10 @@ foreach($forms_arr as $k=>$v){
   
   <li><code>per-page</code> - <?php _e('Specify how many records the table will have per page (e.g., per-page="20")', 'contact-form-entries'); ?></li>
   
-  <li><code>sortable</code> - <?php _e('If you want table columns to be sortable, set sortable to sortable="true"', 'contact-form-entries'); ?></li>
+  <li><code>sortable</code> - <?php _e('If you want table columns to be sortable, set sortable to sortable="1"', 'contact-form-entries'); ?></li>
   
-  <li><code>pager</code> - <?php _e('If it is sortable, the table is also able to be paginated (e.g., pager="true")', 'contact-form-entries'); ?></li>
+  <li><code>pager</code> - <?php _e('If it is sortable, the table is also able to be paginated (e.g., pager="1")', 'contact-form-entries'); ?></li>
+  <li><code>user-id</code> - <?php _e('show entries from specific user id , leave empty for logged in user (e.g., user-id="2" , user-id="")', 'contact-form-entries'); ?></li>
 
    <li> <p><strong><?php _e('Get ShortCode', 'contact-form-entries'); ?></strong></p>
  <p> 

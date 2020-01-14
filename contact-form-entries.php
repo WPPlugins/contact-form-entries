@@ -2,9 +2,9 @@
 /**
 * Plugin Name: Contact Form Entries
 * Description: Save form submissions to the database from <a href="https://wordpress.org/plugins/contact-form-7/">Contact Form 7</a>, <a href="https://wordpress.org/plugins/jetpack/">JetPack Contact Form</a>, <a href="https://wordpress.org/plugins/ninja-forms/">Ninja Forms</a>, <a href="https://wordpress.org/plugins/formidable/">Formidable Forms</a>, <a href="http://codecanyon.net/item/quform-wordpress-form-builder/706149">Quform</a>, <a href="https://wordpress.org/plugins/cforms2/">cformsII</a>, <a href="https://wordpress.org/plugins/contact-form-plugin/">Contact Form by BestWebSoft</a>, <a href="https://wordpress.org/plugins/ultimate-form-builder-lite/">Ultimate Form Builder</a>, <a href="https://wordpress.org/plugins/caldera-forms/">Caldera Forms</a> and <a href="https://wordpress.org/plugins/wpforms-lite/">WP Forms</a>. 
-* Version: 1.0.4
+* Version: 1.0.9
 * Requires at least: 3.8
-* Tested up to: 5.1
+* Tested up to: 5.3
 * Author URI: https://www.crmperks.com
 * Plugin URI: https://www.crmperks.com/plugins/contact-form-plugins/crm-perks-forms/
 * Author: CRM Perks
@@ -15,11 +15,7 @@ if( !defined( 'ABSPATH' ) ) exit;
 
 if( !class_exists( 'vxcf_form' ) ):
 
-/**
-* Main class
-*
-* @since       1.0.0
-*/
+
 class vxcf_form {
     
 
@@ -30,7 +26,7 @@ class vxcf_form {
   public static $type = "vxcf_form";
   public static $path = ''; 
 
-  public static  $version = '1.0.4';
+  public static  $version = '1.0.9';
   public static $upload_folder = 'crm_perks_uploads';
   public static $db_version='';  
   public static $base_url='';  
@@ -48,6 +44,7 @@ class vxcf_form {
   public static $sql_order_by='';    
   public static $forms;    
   public static $form_id;    
+  public static $user_id;    
   public static $form_id_string;    
   public static $form_fields;
   public static $form_fields_temp;
@@ -78,12 +75,14 @@ wp_register_script( 'vx-tablepager-js', self::$base_url. 'js/jquery.tablesorter.
 }
 
 public  function setup_main(){ 
+ 
 
   //handling post submission.
 //  add_action("gform_entry_created", array($this, 'gf_entry_created'), 40, 2);
 // add_filter('wpcf7_mail_components', array($this, 'submission'), 999, 3);
 // add_filter('wpcf7_posted_data', array($this, 'entry_created'));
-
+// wordpress sets current user to 0 here wp-includes/rest-api.php rest_cookie_check_errors function 
+ add_action('rest_api_init', array($this, 'verify_logged_in_user'),10); 
   add_filter('wpcf7_before_send_mail', array($this, 'create_entry_cf'),10);
   //add_action('fsctf_mail_sent', array($this, 'create_entry_fscf'));
   add_action("gform_entry_created", array($this, 'create_entry_gf'), 30, 2);
@@ -109,12 +108,12 @@ public  function setup_main(){
 add_shortcode('vx-entries', array($this, 'entries_shortcode'));  
 
   if(is_admin()){
-//load_plugin_textdomain('contact-form-entries', FALSE,  self::plugin_dir_name(). '/languages/' );     
+load_plugin_textdomain('contact-form-entries', FALSE,  self::plugin_dir_name(). '/languages/' );     
   self::$db_version=get_option(vxcf_form::$type."_version");
   if(self::$db_version != self::$version && current_user_can( 'manage_options' )){
   $data=vxcf_form::get_data_object();
   $data->update_table();
-  update_option(vxcf_form::$type."_version", self::$version);
+  
   
 /*  $install_data=get_option(vxcf_form::$type."_install_data");
   if(empty($install_data)){
@@ -124,9 +123,28 @@ add_shortcode('vx-entries', array($this, 'entries_shortcode'));
   require_once(self::$path . "includes/install.php"); 
   $install=new vxcf_form_install();
   $install->create_roles();   
-  $install->create_upload_dir();   
+  $install->create_upload_dir();  
+$meta=$this->get_meta();  
+  if(!empty($meta['save_forms'])){
+ $forms=vxcf_form::get_forms();
+ $forms_arr=vxcf_form::forms_list($forms);
+$new_ids=array_diff_key($forms_arr,$meta['save_forms']);
+if(!empty($new_ids)){
+   $disable=array();
+    foreach($new_ids as $k=>$v){
+     $disable[$k]='yes';   
+    }
+    $meta['disable_track']=$disable;
+    unset($meta['save_forms']);
+    self::$meta=$meta;
+ update_option(vxcf_form::$id.'_meta',$meta);   
+}
+}
+
+update_option(vxcf_form::$type."_version", self::$version);
+ 
   }
-     //plugin api
+//plugin api
 $this->plugin_api(true);
 require_once(self::$path . "includes/crmperks-cf.php");
 require_once(self::$path . "includes/plugin-pages.php");   
@@ -138,10 +156,10 @@ if(file_exists($pro_file)){ include_once($pro_file); }
 $pro_file=self::$path . 'wp/crmperks-notices.php';
 if(file_exists($pro_file)){ include_once($pro_file); }
 //$forms=vxcf_form::get_forms();  
-
 }
 
 }
+
 
 public function plugin_api($start_instance=false){
 $file=self::$path . "pro/plugin-api.php";
@@ -190,7 +208,7 @@ $fields['created']=array('name'=>'created','_id'=>'created', 'label'=> __('Creat
    $col_start=(int)$atts['col-start'];   
   
   }
-  $fields=array_splice($fields,$col_start,$col_end);
+  
     if(!empty($atts['col-labels'])){
      $col_labels=array_map('trim',array_map('strtolower',explode(',',$atts['col-labels'])));   
    if(is_array($fields) && count($fields)>0){
@@ -200,6 +218,8 @@ $fields['created']=array('name'=>'created','_id'=>'created', 'label'=> __('Creat
       }  
     }   
    }   
+  }else{
+  $fields=array_splice($fields,$col_start,$col_end);    
   } 
 
 vxcf_form::$form_fields=$fields;
@@ -234,9 +254,12 @@ vxcf_form::$form_fields=$fields;
    $page_size=$atts['page-size'];   
   }  
  $offset=$this->time_offset(); 
-  
+  $req=array('start'=>$start,'vx_links'=>'false');
+    if(isset($atts['user-id'])){
+   $req['user_id']=!empty($atts['user-id']) ? (int)$atts['user-id'] : get_current_user_id();   
+  } 
  $data=vxcf_form::get_data_object(); 
-$entries=$data->get_entries($form_id,$limit,array('start'=>$start,'vx_links'=>'false'));
+$entries=$data->get_entries($form_id,$limit,$req);
 $leads=array();
 if(!empty($entries['result'])){
 $leads=$entries['result'];    
@@ -278,6 +301,10 @@ $field_label= date('M-d-Y H:i:s',$field_label);
 include_once(self::$path . "templates/leads-table.php");
 return ob_get_clean();
 }
+
+public function verify_logged_in_user(){
+   self::$user_id=get_current_user_id();
+}
 public function create_entry_auto($entry=""){
 
 /*
@@ -317,14 +344,13 @@ if(is_array($arr) && count($arr)>0){
   $data=vxcf_form::get_data_object();
   $lead=$data->create_lead($arr,$form_id);
 }
- var_dump($tags,$arr); die();
+ //var_dump($tags,$arr); die();
 }
 
-public function create_entry($lead,$form,$type,$info='',$save=true){
-    if(!is_array($info)){ $info=array(); }
-    $entry_id='';
-    if(is_array($lead) && count($lead)>0){
+public function create_entry($lead,$form,$type,$info='',$save=true,$entry_id=''){
+if(!is_array($info)){ $info=array(); }
 
+if(is_array($lead) && count($lead)>0){
   $data=vxcf_form::get_data_object();
   $form_id=$type.'_'.$form['id'];
   $main=array('form_id'=>$form_id);
@@ -335,20 +361,33 @@ public function create_entry($lead,$form,$type,$info='',$save=true){
   }
   $meta=get_option(vxcf_form::$id.'_meta',array());
 
+  if(empty($meta['ip'])){
   $main=$this->get_lead_info($main,$info);
-//var_dump($lead); die();
+  }else{
+   $url_temp=$this->get_lead_info(array());
+   if(!empty($url_temp['url'])){
+    $main['url']=$url_temp['url'];   
+   }   
+  }
+  if(!empty(self::$user_id)){
+    $main['user_id']=self::$user_id;
+}
+  $main=apply_filters('vxcf_entries_plugin_before_saving_lead_main',$main,$lead,$entry_id);
+//var_dump($main); die();
   //set self::$form_fields_temp
  vxcf_form::get_form_fields($form_id);  
 $lead=apply_filters('vxcf_entries_plugin_before_saving_lead',$lead,$main); 
-$vis_id=''; $entry_id=0;
+$vis_id=''; 
 if($save){
-if(empty($meta['cookies'])){
+if(empty($meta['cookies']) && empty($entry_id)){
 $vis_id=$this->vx_id();
 $entry_id=$data->get_vis_info_of_day($vis_id,$form_id,'1');
 } 
 $main['type']='0'; $main['is_read']='0';
 $entry_id=$this->create_update_lead($lead,$main,$entry_id);
 }
+
+/*
   //  var_dump($detail,$lead,$entry_id); die();
  $forms_arr=get_option('vxcf_all_forms',array()); 
 if(!isset($forms_arr[$type]['label'])){
@@ -366,6 +405,7 @@ $forms_fields=get_option('vxcf_all_fields',array());
 $forms_fields[$type]['fields'][$form['id']]=self::$form_fields_temp[$form_id];      
 update_option('vxcf_all_fields',$forms_fields,false);     
 }
+*/
 $main['id']=$entry_id;
 $lead['__vx_entry']=$main;
 if($this->do_actions()){
@@ -409,9 +449,10 @@ if($detail_db[$k]['value'] != $v){
    }else{
   $insert[$k]=$v;      
    }     
-} }   
+} }  
 $data->update_lead($update,$insert,$entry_id,$lead);
 }
+
 return $entry_id;
 }
 public static function update_entry_meta($entry_id,$meta_key,$meta){
@@ -427,15 +468,15 @@ if(!empty($entry_id) && !empty($meta) && is_array($meta)){
 }
 }
 public function get_lead_info($info,$meta_info=array()){
-      $current_user = wp_get_current_user();
-  $info['user_id']=$current_user->ID;
-  if(!empty($meta_info['ip'])){
-  $ip=$meta_info['ip'];
-  }else{
-   $ip=$this->get_ip();   
-  }
-  $info['ip']=$ip;
-   $resolution="";
+
+$info['user_id']=get_current_user_id();
+if(!empty($meta_info['ip'])){
+$ip=$meta_info['ip'];
+}else{
+$ip=$this->get_ip();   
+}
+$info['ip']=$ip;
+$resolution="";
 if(isset($_POST['vx_width'])){
 $width=vxcf_form::post('vx_width');
 $height=vxcf_form::post('vx_height');
@@ -459,7 +500,7 @@ $info['os']=$bro_info['platform'];
 if(!empty($meta_info['vis_id'])){
 $info['vis_id']=$meta_info['vis_id'];
 }else{
-    $info['vis_id']=$this->vx_id();
+$info['vis_id']=$this->vx_id();
 }
 return $info;
 }
@@ -467,7 +508,7 @@ public function create_entry_vf($entry_id,$entry,$form){
 //$track=$this->track_form_entry('vf');
 $track= empty($form['settings']['disable_db']);
 
-return $this->create_entry($entry,$form,'vf','',$track);
+return $this->create_entry($entry,$form,'vf','',$track,$entry_id);
 } 
 public function create_entry_wp($fields, $entry, $form_id, $form_data){
 $track=$this->track_form_entry('wp',$form_id);
@@ -539,17 +580,27 @@ $uploaded_files=$this->copy_files($uploaded_files);
 $form_title=$form->title();
 $tags=vxcf_form::get_form_fields('cf_'.$form_id); 
 
-//var_dump($tags); die();
+
  $lead=array();
 if(is_array($tags)){
   foreach($tags as $k=>$v){
       $name=$v['name'];
-$val = $submission->get_posted_data($name);
-
+$val=$submission->get_posted_data($name);
  if(isset($uploaded_files[$name])){
   $val=$uploaded_files[$name];
+   }
+   if( !empty($val) && isset($v['basetype']) && $v['basetype'] == 'mfile' && function_exists('dnd_get_upload_dir') ){
+      $dir=dnd_get_upload_dir(); 
+     $f_arr=array();
+      foreach($val as $file){
+     $file_name=explode('/',$file);
+     if(count($file_name)>1){
+      $f_arr[]=$dir['upload_url'].'/'.$file_name[1];    
+     }
+      }  
+   $val=$f_arr;   
    }          
-  $lead[$k]=$val;          
+  $lead[$k]=wp_unslash($val);          
   }  
 }
 
@@ -580,14 +631,14 @@ if(!empty($data['fields'])){
      } 
   }
 if($track){
-$uploaded_files=$this->copy_files($uploaded_files); 
+$upload_files=$this->copy_files($upload_files); 
 } 
-       if(is_array($uploaded_files)){
-       foreach($uploaded_files as $k=>$v){
+       if(is_array($upload_files)){
+       foreach($upload_files as $k=>$v){
        $lead[$k]=$v;    
        } 
-       }
-$form_arr=array('id'=>$form_id,'name'=>$form_title,'fields'=>$data['data']['fields']);
+       }  
+$form_arr=array('id'=>$form_id,'name'=>$form_title,'fields'=>$data['fields']);
 $this->create_entry($lead,$form_arr,'na','',$track);  
     
 }
@@ -1153,13 +1204,15 @@ public function get_forms_jetpack(){
 public function get_meta(){
 if(is_null(self::$meta)){
 self::$meta=get_option(vxcf_form::$id.'_meta',array());
-}
+ }
 return self::$meta;   
 }
 public function track_form_entry($type,$form_id){
 $meta=$this->get_meta();
 $res=true;
-if(!empty($meta['forms_saved']) && empty($meta['save_forms'][$type.'_'.$form_id])){
+if(!empty($meta['save_forms']) && empty($meta['save_forms'][$type.'_'.$form_id])){
+ $res=false; 
+}else if(!empty($meta['disable_track']) && !empty($meta['disable_track'][$type.'_'.$form_id])){
  $res=false;   
 }
 return $res;
@@ -1516,10 +1569,11 @@ public static function get_forms(){
             }
         }
     }
-  //
+
   $forms_arr=isset($all_forms['cf']['forms']) && is_array($all_forms['cf']['forms']) ? $all_forms['cf']['forms'] :  array(); //do not show deleted forms
 
     if(is_array($cf_forms) && count($cf_forms)>0){
+        $forms_arr=array();
  foreach($cf_forms as $form){
      if(!empty($form->post_title)){
   $forms_arr[$form->ID]=$form->post_title;       
@@ -1701,9 +1755,22 @@ $all_forms['wp']=array('label'=>'WP Forms','forms'=>$forms);
 //$forms=json_decode($forms->post_content,true);
 }
 }
+ 
 ksort($all_forms);   
 return apply_filters('vx_entries_plugin_forms',$all_forms);
-}    
+} 
+public static function forms_list($forms){
+     $forms_arr=array();
+     foreach($forms as $k=>$v){
+     if(in_array($k,array('vf'))){ continue; }
+     if(!empty($v['forms'])){
+   foreach($v['forms'] as $form_id=>$form_title){
+     $forms_arr[$k.'_'.$form_id]=$v['label'].' - '.$form_title;    
+   }       
+     }
+ }
+ return $forms_arr;
+}   
 /**
   * form fields
   * 
@@ -2590,7 +2657,7 @@ public function vx_id(){
   * get data object
   * 
   */
-  public static function  get_data_object(){
+  public static function  get_data_object(){ 
   require_once(self::$path . "includes/data.php");     
   if(!is_object(self::$data))
   self::$data=new vxcf_form_data();
