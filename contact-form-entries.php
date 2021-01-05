@@ -2,9 +2,9 @@
 /**
 * Plugin Name: Contact Form Entries
 * Description: Save form submissions to the database from <a href="https://wordpress.org/plugins/contact-form-7/">Contact Form 7</a>, <a href="https://wordpress.org/plugins/ninja-forms/">Ninja Forms</a>, <a href="https://elementor.com/widgets/form-widget/">Elementor Forms</a> and <a href="https://wordpress.org/plugins/wpforms-lite/">WP Forms</a>.
-* Version: 1.1.5
+* Version: 1.1.6
 * Requires at least: 3.8
-* Tested up to: 5.5
+* Tested up to: 5.6
 * Author URI: https://www.crmperks.com
 * Plugin URI: https://www.crmperks.com/plugins/contact-form-plugins/crm-perks-forms/
 * Author: CRM Perks
@@ -26,7 +26,7 @@ class vxcf_form {
   public static $type = "vxcf_form";
   public static $path = ''; 
 
-  public static  $version = '1.1.5';
+  public static  $version = '1.1.6';
   public static $upload_folder = 'crm_perks_uploads';
   public static $db_version='';  
   public static $base_url='';  
@@ -405,10 +405,22 @@ if(is_array($lead) && count($lead)>0){
   if(!empty(self::$user_id)){
     $main['user_id']=self::$user_id;
 }
+ $fields=vxcf_form::get_form_fields($form_id);  
+ 
+if(!empty($fields)){
+foreach($lead  as $k=>$v){
+    $type=isset($fields[$k]['type']) ? $fields[$k]['type'] :'';
+    if( in_array($type,array('textarea'))){
+    $lead[$k]=sanitize_textarea_field($v);   
+    }else{
+  $lead[$k]=$this->post($k,$lead);      
+    }    
+}
+}
   $main=apply_filters('vxcf_entries_plugin_before_saving_lead_main',$main,$lead,$entry_id);
 //var_dump($main); die();
   //set self::$form_fields_temp
- vxcf_form::get_form_fields($form_id);  
+
 $lead=apply_filters('vxcf_entries_plugin_before_saving_lead',$lead,$main); 
 $vis_id=''; 
 if($save){

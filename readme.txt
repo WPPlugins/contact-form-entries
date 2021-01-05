@@ -2,9 +2,9 @@
 Contributors: crmperks, sbazzi
 Tags: contact form 7, contact form 7 database, contact form db, save contact form, wpforms database
 Requires at least: 3.8
-Tested up to: 5.5
-Stable tag: 1.1.5
-Version: 1.1.5
+Tested up to: 5.6
+Stable tag: 1.1.6
+Version: 1.1.6
 Requires PHP: 5.3
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -40,6 +40,10 @@ Contact Form 7 Entries Plugin automatically saves form submissions from Contact 
 == Why we built this plugin ==
 
 Contact Form 7 is free contact form builder. This free Contact Form 7 Entries plugin adds entries management and all premium features to free wordpress contact forms including contact form 7. You can send entries data to your CRM or mailing lists.
+
+== WPforms database addon ==
+
+This Plugin saves WPforms entries into wordpress database, you can view and edit any entry. You can also export all entries as csv file.
 
 == Contact Form 7 Entries Stats ==
 
@@ -83,6 +87,7 @@ We have Premium Extensions for 20+ CRMs.[View All CRM Extensions](https://www.cr
 
 * [Contact Form Streak Plugin](https://www.crmperks.com/plugins/contact-form-plugins/contact-form-streak-plugin/?utm_medium=referral&utm_source=wordpress&utm_campaign=Entries+Readme&utm_content=WP)
 * [Contact Form Freshdesk Plugin](https://www.crmperks.com/plugins/contact-form-plugins/contact-form-freshdesk-plugin/?utm_medium=referral&utm_source=wordpress&utm_campaign=Entries+Readme&utm_content=WP)
+* [Contact Form 7 Pardot](https://www.crmperks.com/plugins/contact-form-plugins/contact-form-pardot-plugin/?utm_medium=referral&utm_source=wordpress&utm_campaign=Entries+Readme&utm_content=WP)
 
 
 
@@ -226,6 +231,9 @@ Contact form 7 entries plugin allows you to save contact form 7 entries to local
 
 
 == Changelog ==
+
+= 1.1.6 =
+* fixed xss issue.
 
 = 1.1.5 =
 * fixed "float as string" mysql error.
