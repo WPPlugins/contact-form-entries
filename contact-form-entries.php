@@ -2,7 +2,7 @@
 /**
 * Plugin Name: Contact Form Entries
 * Description: Save form submissions to the database from <a href="https://wordpress.org/plugins/contact-form-7/">Contact Form 7</a>, <a href="https://wordpress.org/plugins/ninja-forms/">Ninja Forms</a>, <a href="https://elementor.com/widgets/form-widget/">Elementor Forms</a> and <a href="https://wordpress.org/plugins/wpforms-lite/">WP Forms</a>.
-* Version: 1.1.6
+* Version: 1.1.7
 * Requires at least: 3.8
 * Tested up to: 5.6
 * Author URI: https://www.crmperks.com
@@ -26,7 +26,7 @@ class vxcf_form {
   public static $type = "vxcf_form";
   public static $path = ''; 
 
-  public static  $version = '1.1.6';
+  public static  $version = '1.1.7';
   public static $upload_folder = 'crm_perks_uploads';
   public static $db_version='';  
   public static $base_url='';  
@@ -522,7 +522,7 @@ $ip=$meta_info['ip'];
 }else{
 $ip=$this->get_ip();   
 }
-$info['ip']=$ip;
+$info['ip']=vxcf_form::clean($ip);
 $resolution="";
 if(isset($_POST['vx_width'])){
 $width=vxcf_form::post('vx_width');
@@ -531,24 +531,25 @@ $height=vxcf_form::post('vx_height');
 $info['screen']=$resolution;
 }
 $user_agent=!empty($meta_info['user_agent']) ? $meta_info['user_agent'] : '';
-$bro_info=self::browser_info($user_agent);
+$bro_info=self::browser_info($user_agent); 
 //get page url
 $page_url="//$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]";
 if(isset($_REQUEST['vx_url'])){
 $page_url=vxcf_form::post('vx_url');
 }
 if(!empty($meta_info['url'])){
- $page_url=$meta_info['url'];  
+ $page_url=vxcf_form::clean($meta_info['url']);  
 }
 $page_url=substr($page_url,0,250);
-$info['url']=$page_url; 
-$info['browser']=$bro_info['name'];
-$info['os']=$bro_info['platform'];
+$info['url']=vxcf_form::clean($page_url); 
+$info['browser']=vxcf_form::clean($bro_info['name']);
+$info['os']=vxcf_form::clean($bro_info['platform']);
 if(!empty($meta_info['vis_id'])){
 $info['vis_id']=$meta_info['vis_id'];
 }else{
 $info['vis_id']=$this->vx_id();
 }
+$info['vis_id']=vxcf_form::clean($info['vis_id']);
 return $info;
 }
 public function create_entry_vf($entry_id,$entry,$form){
