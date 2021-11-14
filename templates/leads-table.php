@@ -202,7 +202,6 @@ $field_label= date('M-d-Y H:i:s',$field_label);
   padding: 5px;
 }
 .vx_entries_table{
-    display: block;
     overflow: auto;
 }
 /* pager navigation arrows */

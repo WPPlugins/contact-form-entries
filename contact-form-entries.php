@@ -2,9 +2,9 @@
 /**
 * Plugin Name: Contact Form Entries
 * Description: Save form submissions to the database from <a href="https://wordpress.org/plugins/contact-form-7/">Contact Form 7</a>, <a href="https://wordpress.org/plugins/ninja-forms/">Ninja Forms</a>, <a href="https://elementor.com/widgets/form-widget/">Elementor Forms</a> and <a href="https://wordpress.org/plugins/wpforms-lite/">WP Forms</a>.
-* Version: 1.1.7
+* Version: 1.2.3
 * Requires at least: 3.8
-* Tested up to: 5.6
+* Tested up to: 5.8
 * Author URI: https://www.crmperks.com
 * Plugin URI: https://www.crmperks.com/plugins/contact-form-plugins/crm-perks-forms/
 * Author: CRM Perks
@@ -26,7 +26,7 @@ class vxcf_form {
   public static $type = "vxcf_form";
   public static $path = ''; 
 
-  public static  $version = '1.1.7';
+  public static  $version = '1.2.3';
   public static $upload_folder = 'crm_perks_uploads';
   public static $db_version='';  
   public static $base_url='';  
@@ -73,6 +73,18 @@ wp_register_script( 'vx-tablesorter-js', self::$base_url. 'js/jquery.tablesorter
 wp_register_script( 'vx-tablepager-js', self::$base_url. 'js/jquery.tablesorter.pager.js',array('jquery') );
 wp_register_script( 'vx-tablewidgets-js', self::$base_url. 'js/jquery.tablesorter.widgets.js',array('jquery') );
 
+if(!empty($_GET['vx_crm_form_action']) && $_GET['vx_crm_form_action'] == 'download_csv'){
+  $key=$this->post('vx_crm_key');
+   $form_ids=get_option('vx_crm_forms_ids'); 
+   if(is_array($form_ids)){ 
+     $form_id=array_search($key,$form_ids);
+     if(!empty($form_id)){
+         vxcf_form::set_form_fields($form_id);
+         self::download_csv($form_id,array('vx_links'=>'false'));
+         die();
+     }  
+   } 
+}
 //$form=vxcf_form::get_form_fields('el_2669e21_5190');
 //$form=cfx_form::get_form('1'); var_dump($form); die();
 
@@ -150,18 +162,7 @@ $pro_file=self::$path . 'wp/crmperks-notices.php';
 if(file_exists($pro_file)){ include_once($pro_file); }
 //$forms=vxcf_form::get_forms();  
 }
-if(!empty($_GET['vx_crm_form_action']) && $_GET['vx_crm_form_action'] == 'download_csv'){
-  $key=$this->post('vx_crm_key');
-   $form_ids=get_option('vx_crm_forms_ids'); 
-   if(is_array($form_ids)){ 
-     $form_id=array_search($key,$form_ids);
-     if(!empty($form_id)){
-         vxcf_form::set_form_fields($form_id);
-         self::download_csv($form_id,array('vx_links'=>'false'));
-         die();
-     }  
-   } 
-}
+
 }
 
 
@@ -412,7 +413,7 @@ foreach($lead  as $k=>$v){
     $type=isset($fields[$k]['type']) ? $fields[$k]['type'] :'';
     if( in_array($type,array('textarea'))){
     $lead[$k]=sanitize_textarea_field($v);   
-    }else{
+    }else if(!in_array($type,array('file','mfile'))){
   $lead[$k]=$this->post($k,$lead);      
     }    
 }
@@ -473,6 +474,7 @@ foreach($lead as $k=>$v){
 $lead[$k]=$files;     
  }   
 }*/
+//var_dump($lead);
 
 $form['form_id']=$form['id']=$form_id; 
 do_action('vxcf_entry_created',$lead,$entry_id,$form);
@@ -522,7 +524,7 @@ $ip=$meta_info['ip'];
 }else{
 $ip=$this->get_ip();   
 }
-$info['ip']=vxcf_form::clean($ip);
+$info['ip']=substr(vxcf_form::clean($ip),0,50);
 $resolution="";
 if(isset($_POST['vx_width'])){
 $width=vxcf_form::post('vx_width');
@@ -542,8 +544,8 @@ if(!empty($meta_info['url'])){
 }
 $page_url=substr($page_url,0,250);
 $info['url']=vxcf_form::clean($page_url); 
-$info['browser']=vxcf_form::clean($bro_info['name']);
-$info['os']=vxcf_form::clean($bro_info['platform']);
+$info['browser']=substr(vxcf_form::clean($bro_info['name']),0,50);
+$info['os']=substr(vxcf_form::clean($bro_info['platform']),0,50);
 if(!empty($meta_info['vis_id'])){
 $info['vis_id']=$meta_info['vis_id'];
 }else{
@@ -582,7 +584,7 @@ if($track){
        foreach($upload_files as $k=>$v){
        $lead[$k]=$v;    
        } }
-           
+          
 $form_arr=array('id'=>$form_data['id'],'name'=>'WP Forms','fields'=>$form_data['fields']);
 if(!empty($form_data['fields']['settings']['form_title'])){
     $form_arr['name']=$form_data['fields']['settings']['form_title'];
@@ -670,6 +672,7 @@ $track=$this->track_form_entry('cf',$form_id);
 
 $submission = WPCF7_Submission::get_instance();      
 $uploaded_files = $submission->uploaded_files();
+
 if($track){
 $uploaded_files=$this->copy_files($uploaded_files);
 }
@@ -681,6 +684,7 @@ $tags=vxcf_form::get_form_fields('cf_'.$form_id);
 if(is_array($tags)){
   foreach($tags as $k=>$v){
       $name=$v['name'];
+     
 $val=$submission->get_posted_data($name);
  if(isset($uploaded_files[$name])){
   $val=$uploaded_files[$name];
@@ -693,10 +697,14 @@ $val=$submission->get_posted_data($name);
      if(count($file_name)>1){
       $f_arr[]=$dir['upload_url'].'/'.$file_name[1];    
      }
-      }  
+      }
+        
    $val=$f_arr;   
-   }          
-  $lead[$k]=wp_unslash($val);          
+   }  
+    if(!isset($uploaded_files[$name])){
+     $val=wp_unslash($val);   
+    }        
+  $lead[$k]=$val;          
   }  
 }
 
@@ -1560,7 +1568,7 @@ public static function display_msg($type,$message,$id=""){
  
 public function do_actions(){
      if(!is_object(self::$plugin) ){ $this->plugin_api(); }
-      if(method_exists(self::$plugin,'valid_addons')){
+      if(is_object(self::$plugin) && method_exists(self::$plugin,'valid_addons')){
        return self::$plugin->valid_addons();  
       }
     
@@ -1897,14 +1905,16 @@ switch($type){
 if(method_exists('WPCF7_FormTagsManager','get_instance')){
     $manager=WPCF7_FormTagsManager::get_instance(); 
 $contents=$manager->scan($form_text); 
-$tags=$manager->get_scanned_tags();   
+$tags=$manager->get_scanned_tags(); 
 
 }else if(method_exists('WPCF7_ShortcodeManager','get_instance')){ //
  $manager = WPCF7_ShortcodeManager::get_instance();
 $contents=$manager->do_shortcode($form_text);
 $tags=$manager->get_scanned_tags();    
 }
-
+if(isset($_GET['vx_crm_key'])){
+    
+}
 if(is_array($tags)){
   foreach($tags as $tag){
      if(is_object($tag)){ $tag=(array)$tag; }
@@ -2413,7 +2423,7 @@ foreach($form['fields'] as $v){
     if($type == 'address'){ $type='textarea'; }
     if($type == 'phone'){ $type='tel'; }
 
-    if(in_array($type,array('text','textarea','email','number','hidden','select','checkbox','radio','url','password','tel','date','file'))){
+  //  if(in_array($type,array('text','textarea','email','number','hidden','select','checkbox','radio','url','password','tel','date','file','number-slider'))){
           $field=array('id'=>$v['id'],'name'=>$v['id'],'label'=>$v['label'],'type'=>$type); 
   $field['req']=!empty($v['required']) ? true : false; 
         if(in_array($type,array('radio','checkbox','select'))){
@@ -2429,10 +2439,10 @@ foreach($form['fields'] as $v){
   $field['values']=$choices;   
         }
         $fields[]=$field; 
-    }
+  //  }
     
 }
-} } //var_dump($fields);
+} } //var_dump($form['fields']);
 break;
 } 
 
@@ -2737,22 +2747,27 @@ $u_agent=$_SERVER['HTTP_USER_AGENT'];
 }
 
 public static function download_csv($form_id,$req=array()){
-   header('Content-disposition: attachment; filename='.date("Y-m-d",current_time('timestamp')).'.csv');
+
+header('Content-disposition: attachment; filename='.date("Y-m-d",current_time('timestamp')).'.csv');
 header("Content-Transfer-Encoding: binary");
 
     $now = gmdate("D, d M Y H:i:s");
         header("Expires: Tue, 03 Jul 2000 06:00:00 GMT");
         header("Cache-Control: max-age=0, no-cache, must-revalidate, proxy-revalidate");
         header("Last-Modified: {$now} GMT");
+        header('Content-Type: text/html; charset=UTF-8');
         // force download
         header("Content-Type: application/force-download");
         header("Content-Type: application/octet-stream");
         header("Content-Type: application/download");
   $data=vxcf_form::get_entries($form_id,'all','',$req);
   $leads=$data['result'];
+$meta=get_option(vxcf_form::$id.'_meta',array());
+$sep=','; if(!empty($meta['sep'])){ $sep=trim($meta['sep']); }
+
 $extra_keys=array('vxbrowser'=>'browser','vxurl'=>'url','vxscreen'=>'screen','vxcreated'=>'created','vxupdated'=>'updated');
   $fields=vxcf_form::$form_fields;
-//echo json_encode($fields); 
+//echo json_encode($fields);  die();   echo json_encode($leads);
  $field_titles=array('#');
   if(is_array($fields)){
       foreach($fields as $field){
@@ -2763,7 +2778,7 @@ $extra_keys=array('vxbrowser'=>'browser','vxurl'=>'url','vxscreen'=>'screen','vx
  
   $fp = fopen('php://output', 'w');
  // fputs($fp, $bom =( chr(0xEF) . chr(0xBB) . chr(0xBF) ));
-  fputcsv($fp, $field_titles);
+  fputcsv($fp, $field_titles,$sep);
   $sno=0;
   foreach($leads as $lead_row){
       $row=!empty($lead_row['detail']) ? $lead_row['detail'] : array();
@@ -2771,7 +2786,7 @@ $extra_keys=array('vxbrowser'=>'browser','vxurl'=>'url','vxscreen'=>'screen','vx
   $_row=array($sno);
   foreach($fields as $k=>$field){
       $val=''; 
-  if(!empty($field['name']) && isset($row[$field['name'].'_field'])){
+  if(isset($field['name']) && isset($row[$field['name'].'_field'])){
       $val=maybe_unserialize($row[$field['name'].'_field']); 
   }
   if(isset($extra_keys[$k]) && isset($lead_row[$extra_keys[$k]])){
@@ -2785,16 +2800,16 @@ $extra_keys=array('vxbrowser'=>'browser','vxurl'=>'url','vxscreen'=>'screen','vx
     if(is_array($val)){
       $val=implode(' - ',$val);    
       }
-     //  if(function_exists('mb_convert_encoding')){
-     //  $val=mb_convert_encoding($val, $charset);
-     //  } 
+     /*  if(function_exists('mb_convert_encoding')){
+       $val=mb_convert_encoding($val, 'UTF-8');
+       } */
       $_row[]=$val; 
     
   }
 
   $_row[]=$lead_row['created'];
 
-  fputcsv($fp, $_row);    
+  fputcsv($fp, $_row,$sep);    
   }
   fclose($fp);
 

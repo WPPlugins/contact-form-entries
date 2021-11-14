@@ -172,9 +172,10 @@ $res=array();
    $res['all']= $wpdb->get_var($sql_all); 
    
    $sql_star="SELECT count(distinct l.id) FROM {$leads} l where $search and l.is_star=1 and l.status=0";
-   $res['starred']= $wpdb->get_var($sql_star); 
-     
-
+   $res['starred']= $wpdb->get_var($sql_star);   
+    
+   $sql_star="SELECT count(distinct l.id) FROM {$leads} l where $search and l.is_star=0 and l.status=0";
+  // $res['nonstarred']= $wpdb->get_var($sql_star); 
      
    $sql_unread="SELECT count(distinct l.id) FROM {$leads} l where $search and l.is_read=0 and l.status=0";
      $res['unread']= $wpdb->get_var($sql_unread);  
@@ -435,7 +436,7 @@ public function add_time_sql($search,$req){
    if(!is_array($req)){
      $req=$_GET;  
    }
-  if(!empty($req['start_date'])){
+  if(!empty($req['start_date'])){ 
   $start_date=strtotime(vxcf_form::post('start_date',$req).' 00:00:00');
   }
    if(!empty($req['end_date'])){
@@ -445,11 +446,11 @@ public function add_time_sql($search,$req){
   }
   
   if($start_date!=""){
-      $start_date-=$offset;
+    // $start_date-=$offset;
   $search.=' and l.created >="'.date('Y-m-d H:i:s',$start_date).'"';   
   }
   if($end_date!=""){
-        $end_date-=$offset;
+      //  $end_date-=$offset;
       if($time_key == "yesterday"){
   $search.=' and l.created <"'.date('Y-m-d H:i:s',$end_date).'"';
       }else{
@@ -461,7 +462,7 @@ return $search;
 public function get_lead_notes($id){
          global $wpdb;
  $table_n= $this->get_crm_table_name('notes');
-  $table_u= $wpdb->prefix . 'users';
+  $table_u= $wpdb->base_prefix . 'users';
   $id=(int)$id;
   $sql="select n.id,n.note,n.color,n.email,n.created,n.user_id,u.display_name from $table_n n left join $table_u u on(n.user_id=u.ID) where n.lead_id='$id' limit 300";
   return $wpdb->get_results( $sql,ARRAY_A );
