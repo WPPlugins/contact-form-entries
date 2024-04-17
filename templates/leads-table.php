@@ -7,25 +7,31 @@ if(!empty($search)){
 <p class="vx_table_actions">
 <input type="search" placeholder="<?php _e('Search', 'contact-form-entries'); ?>"  data-column="all" class="vx_search">
 <?php
-if(!empty($export)){ ?><a class="vx_export_btn" href="?vx_crm_form_action=download_csv&vx_crm_key=<?php echo $export ?>"><?php _e('Download CSV', 'contact-form-entries'); ?></a> <?php } ?>
+if(!empty($export)){ ?><a class="vx_export_btn" href="?vx_crm_form_action=download_csv&vx_crm_key=<?php echo esc_html($export) ?>"><?php _e('Download CSV', 'contact-form-entries'); ?></a> <?php } ?>
  </p>
 <?php
-}
+} 
+$upload=vxcf_form::get_upload_dir();
+   $thumb_fields=array();   
+     if(!empty($atts['thumb-cols'])){
+     $thumb_fields=array_map('trim',array_map('strtolower',explode(',',$atts['thumb-cols'])));  
+     } 
+  $thumb_width='70';  if(!empty($atts['thumb-width'])){ $thumb_width=$atts['thumb-width']; } 
 ?>
- <table <?php echo $class.' '.$css ?> cellspacing="0" <?php echo $table_id ?>>
+ <table <?php echo $class.' '.$css ?> cellspacing="0" <?php echo wp_kses_post($table_id) ?>>
   <thead>
   <tr>
   <?php
       if(!empty($atts['number-col'])){
   ?>
-<th <?php if(!empty($atts['number-col-width'])){ echo 'style="width:'.$atts['number-col-width'].' "'; } ?>><?php _e('#','contact-form-entries'); ?></th>
+<th <?php if(!empty($atts['number-col-width'])){ echo 'style="width:'.esc_html($atts['number-col-width']).' "'; } ?>><?php _e('#','contact-form-entries'); ?></th>
 <?php
       }
 $total_cols=2;
   foreach($fields as $field){  
 $total_cols++;
 ?>
-  <th><?php echo $field['label'] ?></th>
+  <th><?php echo esc_html($field['label']) ?></th>
 <?php
   }
 ?>
@@ -38,12 +44,12 @@ $total_cols++;
   <?php
       if(!empty($atts['number-col'])){
   ?>
-<th <?php if(!empty($atts['number-col-width'])){ echo 'style="width:'.$atts['number-col-width'].' "'; } ?>><?php _e('#','contact-form-entries'); ?></th>
+<th <?php if(!empty($atts['number-col-width'])){ echo 'style="width:'.esc_html($atts['number-col-width']).' "'; } ?>><?php _e('#','contact-form-entries'); ?></th>
 <?php
       }
   foreach($fields as $field){  
 ?>
-  <th><?php echo $field['label'] ?></th>
+  <th><?php echo esc_html($field['label']) ?></th>
 <?php
   }
 ?>
@@ -62,7 +68,7 @@ $total_cols++;
   <?php
       if(!empty($atts['number-col'])){
   ?>
-  <td><?php echo $sno ?></td>
+  <td><?php echo esc_html($sno) ?></td>
     <?php
       }
 foreach($fields as $field){
@@ -70,20 +76,43 @@ $field_name=$field['name'].'_field';
 if($field['name'] == 'time'){
   $field['name']='created';  
 }
-
+if(isset($field['label'] ) && in_array( strtolower($field['label']),$thumb_fields)){
+$field['type']='thumb';          
+}
 $field_label='';
 if(isset($lead['detail'][$field_name])){
  $field_label=maybe_unserialize($lead['detail'][$field_name]);   
 
-if(is_array($field_label)){
-  $field_label=implode(', ',$field_label);  
-} }
+ }
 if($field['name'] == 'created' && !empty($lead['created'])){
    $field_label=strtotime($lead['created']); //+$offset
 $field_label= date('M-d-Y H:i:s',$field_label);   
 }
+if(isset($field['type']) && in_array($field['type'],array('file','thumb')) && !empty($field_label) && self::$is_pr){ 
+    if(!is_array($field_label)){
+        $field_label=array($field_label);
+    }
+ $file_urls=array();   
+foreach($field_label as $file_url){
+    $file_arr=explode('/',$file_url);
+$file_name=$file_arr[count($file_arr)-1];
+
+    if(filter_var($file_url,FILTER_VALIDATE_URL) === false){  
+  $field_label=$upload['url'].$file_url;     
+    } 
+   // echo $field_label;
+ if($field['type'] == 'thumb'){   
+$file_urls[]='<div class="vxcf_front_thumb" style="max-width:'.esc_attr($thumb_width).'px "> <img src="'.$field_label.'"></div>';    
+ }else{ 
+$file_urls[]='<a href="'.esc_url($field_label).'" target="_blank" class="vxcf_front_file_url">'.esc_attr($file_name)."</a>";     
+} }
+$field_label=implode("<br/>",$file_urls);
+}
+if(is_array($field_label)){
+  $field_label=implode(', ',$field_label);  
+}
 ?>
-<td><?php echo $field_label; ?></td>
+<td><?php echo wp_kses_post($field_label); ?></td>
   <?php
   }
   ?>
@@ -95,7 +124,7 @@ $field_label= date('M-d-Y H:i:s',$field_label);
   else {  
   ?>
   <tr>
-    <td colspan="<?php echo $total_cols ?>">
+    <td colspan="<?php echo esc_html($total_cols) ?>">
         <?php _e("No Record(s) Found", 'contact-form-entries'); ?>
     </td>
   </tr>
@@ -110,11 +139,11 @@ $field_label= date('M-d-Y H:i:s',$field_label);
   ?>
  <div class="vx_pager">
   <form>
-    <img src="<?php echo $base_url ?>images/first.png" class="vx_first"/>
-    <img src="<?php echo $base_url ?>images/prev.png" class="vx_prev"/>
+    <img src="<?php echo esc_url($base_url) ?>images/first.png" class="vx_first"/>
+    <img src="<?php echo esc_url($base_url) ?>images/prev.png" class="vx_prev"/>
     <span class="vx_pagedisplay"></span> <!-- this can be any element, including an input -->
-    <img src="<?php echo $base_url ?>images/next.png" class="vx_next"/>
-    <img src="<?php echo $base_url ?>images/last.png" class="vx_last"/>
+    <img src="<?php echo esc_url($base_url) ?>images/next.png" class="vx_next"/>
+    <img src="<?php echo esc_url($base_url) ?>images/last.png" class="vx_last"/>
     <?php
         $rows=count($leads)/$page_size;
         $pages_count=floor($rows);
@@ -125,7 +154,7 @@ $field_label= date('M-d-Y H:i:s',$field_label);
         for($i=1; $i<$pages_count; $i++ ){
     $op=$page_size*$i;
             ?>
-      <option value="<?php echo $op ?>"><?php echo $op ?></option>
+      <option value="<?php echo esc_html($op) ?>"><?php echo esc_html($op) ?></option>
 <?php
         }
 ?>
@@ -171,7 +200,7 @@ $field_label= date('M-d-Y H:i:s',$field_label);
         $table.tablesorterPager({
       // target the pager markup - see the HTML block below
       container: $pager,
-      size: <?php echo (int)$page_size ?>,
+      size: <?php echo (int)esc_html($page_size) ?>,
          // css class names of pager arrows
     cssNext: '.vx_next', // next page arrow
     cssPrev: '.vx_prev', // previous page arrow
@@ -194,6 +223,10 @@ $field_label= date('M-d-Y H:i:s',$field_label);
         }
      ?>  
   <style type="text/css">
+  .vxcf_front_thumb img{
+      width:100%;
+      display: block;
+  }
   .vx_export_btn{
       float: right;
   }
@@ -202,6 +235,7 @@ $field_label= date('M-d-Y H:i:s',$field_label);
   padding: 5px;
 }
 .vx_entries_table{
+    display: block;
     overflow: auto;
 }
 /* pager navigation arrows */

@@ -191,7 +191,7 @@ public function get_unread_total(){
    return $wpdb->get_var($sql_unread);   
 }
 public function get_leads_count_by_form($req=''){
-    if(empty($req)){ $req=$_REQUEST; }
+    if(empty($req)){ $req=vxcf_form::clean($_REQUEST); }
          global $wpdb;
 $leads = $this->get_crm_table_name();
 $sql_unread="SELECT count(distinct l.id) as total,form_id FROM {$leads} l where l.is_read=0 and l.status=0 ";
@@ -217,7 +217,7 @@ $res[$k]=$forms_k;
 return $res;      
 }
 public function get_entries($form_id,$per_page=20,$req=''){
-if(empty($req)){ $req=$_REQUEST; }
+if(empty($req)){ $req=vxcf_form::clean($_REQUEST); }
           global $wpdb;
     $leads_table = $this->get_crm_table_name();
     $detail = $this->get_crm_table_name('detail');
@@ -311,14 +311,16 @@ $sql_t="SELECT count(*) FROM {$leads_table} l where $search";
   }
   }
 
-  
+
   if(isset($_GET['page_id']))
   {
-  $page=$_GET['page_id'];
+  $page=(int)vxcf_form::post('page_id');
   $start = $page-1;
-  $start = $start*$per_page;
+  $start = $start*intval($per_page);
   }
-  $start=max($start,0);
+  
+  if(!empty($req['start'])){ $start=vxcf_form::post('start',$req); }
+  $start=max(intval($start),0);
   $sql_fields='l.*';
 if(!empty(vxcf_form::$sql_select_fields)){ $sql_fields.=vxcf_form::$sql_select_fields; }
 
@@ -330,7 +332,7 @@ $sql="SELECT  $sql_fields from $leads_table l ".vxcf_form::$sql_join;
  if(!empty($_GET['orderby'])){
      $order_by='d.value';
      if(in_array($_GET['orderby'],$main_fields) ){
-     $order_by='l.'.ltrim($_GET['orderby'],'vx');     
+     $order_by='l.'.ltrim(vxcf_form::post('orderby'),'vx');     
      }else{
  $sql.=" left join $detail d on (l.id = d.lead_id)";   
  $search.=!empty(vxcf_form::$sql_field_name) ? vxcf_form::$sql_field_name : ' and d.name="'.esc_sql(vxcf_form::post('orderby')).'" ';     
@@ -348,8 +350,10 @@ $sql.=" order by $order_by $order ";
  }
 // $sql='SELECT l.* from wp_vxcf_leads l left join wp_vxcf_leads_detail d on (l.id = d.lead_id) left join tickets t on(l.id=t.entry_id) where l.form_id ="cf_6" and l.status ="0" and d.value like "%bioinfo35@gmail.com%" and d.name = "your-email" and t.status ="open" and t.priority="normal" group by d.lead_id order by l.id DESC LIMIT 0,20';
 //echo $sql.'<hr>';            
-$results=$wpdb->get_results($sql, ARRAY_A);  
-//echo json_encode($results); die();   
+$results=$wpdb->get_results($sql, ARRAY_A); 
+//if(isset($_GET['form_id'])){ 
+//echo json_encode($results); var_dump(vxcf_form::$form_fields); // die($sql); 
+//}   
  // $re = $wpdb->get_results('SELECT FOUND_ROWS();', ARRAY_A);     
 
              $leads=array();
@@ -359,16 +363,21 @@ $ids[]=$v['id'];
    $leads[$v['id']]=$v;    
 }
        
-if(!empty(vxcf_form::$form_fields)){
+if(!empty(vxcf_form::$form_fields)){ //var_dump(vxcf_form::$form_fields,$req);
  $sql_d="SELECT id,lead_id";   
  foreach(vxcf_form::$form_fields as $k=>$v){
      if(!empty($v['is_main'])){ continue; }
      $k=$v['name'];
  $sql_d.=", MAX(if(`name`='$k', `value`, null )) AS '".$k."_field'";   
  }
- $sql_d.=' FROM '.$detail.' where lead_id in('.implode(',',$ids).')  GROUP BY `lead_id` ';   
+ $sql_d.=' FROM '.$detail.' where lead_id in('.implode(',',$ids).')  GROUP BY `lead_id` ';   //mysql does not support too much Ids in IN() , gravity uses only 10 ids with pagination GF_Query::get_entries
 
 $res= $wpdb->get_results($sql_d, ARRAY_A);
+if(isset($_GET['form_id'])){ 
+  //  global $wpdb;
+    
+   // echo $wpdb->last_error.'------------'.$sql_d; echo json_encode($res); $wpdb->print_error(); die();
+}
 //var_dump($res,vxcf_form::$form_fields);  
 //echo $sql_d.'-----<hr>'.json_encode($res).'<-------'.$wpdb->last_error.'----<hr>'; //die();
 if(!empty($res)){
@@ -384,17 +393,17 @@ if(!empty($res)){
        } */ 
 }
  //var_dump($leads); die(); 
-      $range_min=$range_max=$page_links='';
+      $range_min=$range_max=''; $page_links=array();
        if(empty($req['vx_links'])){
 
-  $page_id=isset($_REQUEST['page_id'])&& $_REQUEST['page_id'] !="" ? $_REQUEST['page_id'] : "1";
+  $page_id=isset($_REQUEST['page_id'])&& $_REQUEST['page_id'] !="" ? vxcf_form::post('page_id') : "1";
   if(is_numeric($per_page) && !empty($per_page)){
   $range_min=(int)($per_page*($page_id-1))+1;
   $range_max=(int)($per_page*($page_id-1))+count($leads);
   }
   unset($_GET['page_id']);
-  $query_h=http_build_query($_GET);
-  $page_links = paginate_links( array(
+  $query_h=http_build_query(vxcf_form::clean($_GET));
+  $page_links =  array(
   'base' =>  admin_url("admin.php")."?".$query_h."&%_%" ,
   'format' => 'page_id=%#%',
   'prev_text' =>'&laquo;',
@@ -402,7 +411,7 @@ if(!empty($res)){
   'total' => $pages,
   'current' => $page_id,
   'show_all' => false
-  ));
+  );
        }
   return array("min"=>$range_min,"max"=>$range_max,"items"=>$items,"links"=>$page_links,'result'=>$leads);
   //
@@ -434,7 +443,7 @@ public function add_time_sql($search,$req){
   case"custom":
   $start_date='';
    if(!is_array($req)){
-     $req=$_GET;  
+     $req=vxcf_form::clean($_GET);  
    }
   if(!empty($req['start_date'])){ 
   $start_date=strtotime(vxcf_form::post('start_date',$req).' 00:00:00');

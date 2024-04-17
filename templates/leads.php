@@ -2,7 +2,7 @@
   if ( ! defined( 'ABSPATH' ) ) {
      exit;
  } 
-  // echo json_encode($fields);
+   //echo wp_kses_post(null);
      ?>
  <style type="text/css">
   .vx_col{
@@ -221,7 +221,7 @@ margin-left: 8px;
 .tablenav .tablenav-pages a,.tablenav-pages-navspan{display:inline-block;min-width:17px;border:1px solid #ccc;padding:3px 5px 7px;background:#e5e5e5;font-size:16px;line-height:1;font-weight:400;text-align:center}
   </style>
   <div class="vx_wrap">
-  <h2  class="vx_img_head"><?php echo $this->entry_title;
+  <h2  class="vx_img_head"><?php echo esc_html($this->entry_title);
  
    if(!empty($forms) ){  ?> 
      <select name="form" id="entries_form" class="vx_sel_main">
@@ -237,7 +237,7 @@ margin-left: 8px;
   $form_id_arr=$f_key.'_'.$form_id_;
   if($form_id == $form_id_arr)
   $sel="selected='selected'";
-  echo "<option value='".$form_id_arr."' $sel>".$form_title."</option>"; 
+  echo "<option value='".esc_html($form_id_arr)."' $sel>".esc_html($form_title)."</option>"; 
     }      
   }
   ?>
@@ -274,7 +274,7 @@ margin-left: 8px;
         }
        $k++; 
        ?>
-       <a href="<?php echo $entries_link_form.'&'.$field.'='.$val ?>" class="<?php echo $current ?>" title="<?php echo ucfirst($label) ?>"><?php echo ucfirst($label)?> <span class="count">(<?php echo $count ?>)</span></a> 
+       <a href="<?php echo esc_url($entries_link_form.'&'.$field.'='.$val) ?>" class="<?php echo esc_html($current) ?>" title="<?php echo ucfirst(esc_html($label)) ?>"><?php echo ucfirst(esc_html($label))?> <span class="count">(<?php echo esc_html($count) ?>)</span></a> 
        </li>     
           <?php
       }
@@ -286,16 +286,16 @@ margin-left: 8px;
 </div>
      <div style="float: right;">
 <form id="vx_form" class="crm_form" method="get"><div>
-    <input type="hidden" name="page" value="<?php echo vxcf_form::post('page') ?>" />
-  <input type="hidden" name="form_id" value="<?php echo $form_id ?>" />
+    <input type="hidden" name="page" value="<?php echo esc_html(vxcf_form::post('page')) ?>" />
+  <input type="hidden" name="form_id" value="<?php echo esc_html($form_id) ?>" />
   
-      <input type="hidden" name="status" value="<?php echo vxcf_form::post('status') ?>" />
-  <input type="hidden" name="tab" value="<?php echo $tab; ?>" />
-  <input type="text" placeholder="<?php _e('Search','contact-form-entries') ?>" value="<?php echo $search_text  ?>" name="search" class="crm_input_inline">
-    <input type="hidden" name="order" value="<?php echo vxcf_form::post('order') ?>" />
-  <input type="hidden" name="orderby" value="<?php echo vxcf_form::post('orderby') ?>" />
+      <input type="hidden" name="status" value="<?php echo esc_html(vxcf_form::post('status')) ?>" />
+  <input type="hidden" name="tab" value="<?php echo esc_html($tab); ?>" />
+  <input type="text" placeholder="<?php _e('Search','contact-form-entries') ?>" value="<?php echo esc_html($search_text)  ?>" name="search" class="crm_input_inline">
+    <input type="hidden" name="order" value="<?php echo esc_html(vxcf_form::post('order')) ?>" />
+  <input type="hidden" name="orderby" value="<?php echo esc_html(vxcf_form::post('orderby')) ?>" />
 
-  <input type="hidden" data-name="vx_tab_action_<?php echo vxcf_form::$id ?>" id="vx_export_log" value="" autocomplete="off" />
+  <input type="hidden" data-name="vx_tab_action_<?php echo esc_attr(vxcf_form::$id) ?>" id="vx_export_log" value="" autocomplete="off" />
   
   <input type="hidden" id="vx_nonce_field" value="<?php echo wp_create_nonce('vx_nonce'); ?>">
 
@@ -307,7 +307,7 @@ margin-left: 8px;
   $sel="";
   if( isset($_REQUEST['field']) && $_REQUEST['field'] == $f_val['name'])
   $sel="selected='selected'";
-  echo "<option value='".$f_val['name']."' $sel>".$f_val['label']."</option>";       
+  echo "<option value='".esc_html($f_val['name'])."' $sel>".esc_html($f_val['label'])."</option>";       
   }
   ?>
   </select>
@@ -321,7 +321,7 @@ margin-left: 8px;
   $sel="";
   if(isset($_REQUEST['time']) && $_REQUEST['time'] == $f_key)
   $sel="selected='selected'";
-  echo "<option value='".$f_key."' $sel>".$f_val."</option>";       
+  echo "<option value='".esc_html($f_key)."' $sel>".esc_html($f_val)."</option>";       
   }
   ?>
   </select>
@@ -341,14 +341,14 @@ margin-left: 8px;
   
   <div class="crm_actions tablenav">
   <div class="alignleft actions">
-  <select name="<?php echo vxcf_form::$id ?>_action" id="vx_bulk_action" class="crm_input_inline" style="min-width: 100px; max-width: 250px;">
+  <select name="<?php echo esc_attr(vxcf_form::$id) ?>_action" id="vx_bulk_action" class="crm_input_inline" style="min-width: 100px; max-width: 250px;">
   <?php
    foreach($bulk_actions as $k=>$v){
-   echo '<option value="'.$k.'">'.$v.'</option>';    
+   echo '<option value="'.esc_html($k).'">'.esc_html($v).'</option>';    
    }   
   ?>
   </select>
-    <input type="hidden" name="vx_action" value="<?php echo $nonce ?>">   
+    <input type="hidden" name="vx_action" value="<?php echo esc_html($nonce) ?>">   
   <button type="submit" class="button-secondary button crm_input_inline" title="<?php _e('Apply','contact-form-entries') ?>" id="vx_apply_bulk"><i class="fa fa-check"></i> <?php _e('Apply','contact-form-entries') ?></button>
 
   <?php   
@@ -363,14 +363,14 @@ margin-left: 8px;
   <?php
 if($items>0){
   ?>
-  <div class="tablenav-pages"> <span id="paging_header" class="displaying-num"><?php _e('Displaying','contact-form-entries') ?> <span id="paging_range_min_header"><?php echo $data['min'] ?></span> - <span id="paging_range_max_header"><?php echo $data['max'] ?></span> of <span id="paging_total_header"><?php echo $data['items'] ?></span></span><?php echo $data['links'] ?></div>
+  <div class="tablenav-pages"> <span id="paging_header" class="displaying-num"><?php _e('Displaying','contact-form-entries') ?> <span id="paging_range_min_header"><?php echo esc_html($data['min']) ?></span> - <span id="paging_range_max_header"><?php echo esc_html($data['max']) ?></span> of <span id="paging_total_header"><?php echo esc_html($data['items']) ?></span></span><?php echo paginate_links($data['links']) ?></div>
  <?php
 }
        ?>       
   </div>
-  <input type="hidden" class="manage-column hidden" id="<?php echo $form_id.'-vxvx-vxxx' ?>"> 
+  <input type="hidden" class="manage-column hidden" id="<?php echo esc_html($form_id).'-vxvx-vxxx' ?>"> 
 <?php
-  //  var_dump($leads); die();
+    //var_dump($leads); die();
 ?>
   <table class="widefat fixed striped sort" cellspacing="0" id="vx_entries_table">
   
@@ -393,8 +393,8 @@ $total_cols=2; $n=0;
           $total_cols++;
       }
 ?>
-  <th scope="col" class="manage-column vx_sort_sql vx_sort column-<?php echo $field['_id'].$hide_col; ?>" data-sort="string" id="<?php echo $field['_id']; ?>"  data-name="<?php echo $field['name']; ?>" <?php if(isset($field['vx_width'])){ echo 'style="width: '.$field['vx_width'].'"';} ?> ><?php echo $field['label'] ?>
-  <i class="fa fa-caret-<?php if($sel){echo $order_icon;}else{echo $crm_order;} ?> vx_sort_icon <?php if(!$sel){echo 'vx_hide_sort';} ?>"></i>                          
+  <th scope="col" class="manage-column vx_sort_sql vx_sort column-<?php echo esc_html($field['_id'].$hide_col); ?>" data-sort="string" id="<?php echo esc_html($field['_id']); ?>"  data-name="<?php echo esc_html($field['name']); ?>" <?php if(isset($field['vx_width'])){ echo 'style="width: '.esc_html($field['vx_width']).'"';} ?> ><?php echo esc_html($field['label']) ?>
+  <i class="fa fa-caret-<?php if($sel){echo esc_html($order_icon);}else{echo esc_html($crm_order);} ?> vx_sort_icon <?php if(!$sel){echo 'vx_hide_sort';} ?>"></i>                          
   </th>
 <?php
   }
@@ -414,8 +414,8 @@ $total_cols=2; $n=0;
           $hide_col=' hidden';
       } 
 ?>
-  <th scope="col" class="manage-column column-<?php echo $field['_id'].$hide_col ?> vx_sort"  data-name="crm_id"><?php echo $field['label'] ?>
-  <i class="fa fa-caret-<?php echo $crm_order ?> vx_sort_icon <?php echo $crm_class ?>"></i>                          
+  <th scope="col" class="manage-column column-<?php echo esc_html($field['_id'].$hide_col) ?> vx_sort"  data-name="crm_id"><?php echo esc_html($field['label']) ?>
+  <i class="fa fa-caret-<?php echo esc_html($crm_order) ?> vx_sort_icon <?php echo esc_html($crm_class) ?>"></i>                          
   </th>
 <?php
   }
@@ -433,15 +433,15 @@ $total_cols=2; $n=0;
       foreach($leads as $lead){
   $sno++;
   ?>
-  <tr class='<?php echo 'vx_lead_'.$lead['type']; if($lead['is_read'] == 0){echo ' vx_lead_unread';}  if($lead['type'] == '1'){echo '  vx_';} ?>' id="tr_<?php echo $lead['id']  ?>" data-id="<?php echo $lead['id'] ?>" >
-  <td class="vx_check_col"><input type="checkbox" name="lead_id[]" value="<?php echo $lead['id'] ?>" class="crm_input_check"></td>
+  <tr class='<?php echo 'vx_lead_'.$lead['type']; if($lead['is_read'] == 0){echo ' vx_lead_unread';}  if($lead['type'] == '1'){echo '  vx_';} ?>' id="tr_<?php echo esc_html($lead['id'])  ?>" data-id="<?php echo esc_html($lead['id']) ?>" >
+  <td class="vx_check_col"><input type="checkbox" name="lead_id[]" value="<?php echo esc_html($lead['id']) ?>" class="crm_input_check"></td>
     <td class="vx_icon_col">
     <i class="fa fa-star toggle_star <?php echo $lead['is_star'] == 1 ? "crm_star_yellow" : "crm_star_black"; ?>"></i> </td>
     <?php
     $f_no=0;
     $status_str='';
     if(isset($_GET['status'])){
-     $status_str='&status='.$_GET['status'];   
+     $status_str='&status='.vxcf_form::post('status');   
     }
   
   foreach($fields as $field_id=> $field){   
@@ -458,12 +458,31 @@ if(isset($lead['detail'][$field['name'].'_field']) ){
 if(!empty($field['values'])){
  $field_label=vxcf_form::check_option_value($field['values'],$field_label);   
 }
+if(isset($field['type']) && $field['type'] == 'file'){
+        if(!is_array($field_label)){
+     $files_arr=array($field_label);   
+    }else{
+        $files_arr=$field_label;
+    } 
+    if(!empty($files_arr)){
+    $value='';
+foreach($files_arr as $k=>$val){
+$value.=vxcf_form::file_link($val);
+}
+$field_label=$value;
+    }
+
+}else{
 if(is_array($field_label)){
   $field_label=implode(', ',$field_label);  
 }
+$field_label=esc_html($field_label); //esc all fields except file
 if(isset($field['vx_filter'])){
 ///  $field_label=apply_filters('vxcf_entries_plugin_table_field_value',$field_label,$field);  
-} }
+} 
+}
+}
+
 if(in_array($field['name'],$main_fields)){
     $main_field=ltrim($field['name'],'vx');
 if( in_array($main_field,array('created','updated') ) ){
@@ -473,25 +492,18 @@ $field_label= date('M-d-Y H:i:s',$field_label);
 if($main_field == 'screen'){ $field_label=$lead['screen']; }
 if( in_array($main_field,array('url','browser'))){
  $field_label=$this->format_admin_field($lead,$main_field);  
+} 
 }
-}
-if(isset($field['type']) && $field['type'] == 'file'){
-    if(filter_var($field_label,FILTER_VALIDATE_URL) === false){
-  $field_label=$upload['url'].$field_label;     
-    } 
-     if(filter_var($field_label,FILTER_VALIDATE_URL)){
-          $file_arr=explode('/',$field_label);
-    $file_name=$file_arr[count($file_arr)-1];
-$field_label="<div><a href='$field_label' target='_blank'>".$file_name."</a></div>";
-     }
-}     
+//
+     
 if($f_no == 1){
     if(empty($field_label)){
         $field_label='N/A';
     }
+
 $entry_link=$link.'&id='.$lead['id'];
 $entry_link_f=$entries_link_form.'&id='.$lead['id'];
-  $field_label='<a href="'.$entry_link.'">'.$field_label.'</a>'; 
+  $field_label='<a href="'.esc_url($entry_link).'">'.esc_attr($field_label).'</a>'; 
   $mark_action='read'; $mark_label= __('Mark Read','contact-form-entries');
   if($lead['is_read'] == 1){
    $mark_action='unread'; $mark_label= __('Mark Unread','contact-form-entries');    
@@ -510,24 +522,24 @@ $delete_link=$entry_link_f.'&'.vxcf_form::$id.'_action=delete&vx_action='.$nonce
       }
 
       ?>
-               <td class="column-<?php echo $field['_id'].$hide_col ?>"><?php echo $field_label; 
+               <td class="column-<?php echo esc_html($field['_id'].$hide_col) ?>"><?php echo $field_label; 
       if($f_no == 1){
           ?>
           <div class="row-actions">
           <?php
               if($status == 'trash'){
           ?>
-             <span class="edit"><a href="<?php echo $restore_link ?>" title="<?php _e('Restore','contact-form-entries') ?>"><?php _e('Restore','contact-form-entries') ?></a> | </span>
+             <span class="edit"><a href="<?php echo esc_url($restore_link) ?>" title="<?php _e('Restore','contact-form-entries') ?>"><?php _e('Restore','contact-form-entries') ?></a> | </span>
       
-      <span class="trash"><a class="submitdelete" title="<?php _e('Delete','contact-form-entries') ?>" href="<?php echo $delete_link ?>"><?php _e('Delete','contact-form-entries') ?></a> </span>
+      <span class="trash"><a class="submitdelete" title="<?php _e('Delete','contact-form-entries') ?>" href="<?php echo esc_url($delete_link) ?>"><?php _e('Delete','contact-form-entries') ?></a> </span>
           <?php
               }else{
           ?>
-      <span class="edit"><a href="<?php echo $entry_link ?>" title="<?php _e('View','contact-form-entries') ?>"><?php _e('View','contact-form-entries') ?></a> | </span>
+      <span class="edit"><a href="<?php echo esc_url($entry_link) ?>" title="<?php _e('View','contact-form-entries') ?>"><?php _e('View','contact-form-entries') ?></a> | </span>
       
-      <!--span class="inline"><a href="<?php echo $mark_link ?>"  title="<?php echo $mark_label ?>"><?php echo $mark_label ?></a> | </span--->
+      <!--span class="inline"><a href="<?php echo esc_url($mark_link) ?>"  title="<?php echo esc_html($mark_label) ?>"><?php echo esc_html($mark_label) ?></a> | </span--->
       
-      <span class="trash"><a class="submitdelete" title="<?php _e('Trash','contact-form-entries') ?>" href="<?php echo $trash_link ?>"><?php _e('Trash','contact-form-entries') ?></a> </span>
+      <span class="trash"><a class="submitdelete" title="<?php _e('Trash','contact-form-entries') ?>" href="<?php echo esc_url($trash_link) ?>"><?php _e('Trash','contact-form-entries') ?></a> </span>
       <?php
               }
       ?>
@@ -547,7 +559,7 @@ $delete_link=$entry_link_f.'&'.vxcf_form::$id.'_action=delete&vx_action='.$nonce
   else {  
   ?>
   <tr>
-    <td colspan="<?php echo $total_cols ?>" class="colspanchange">
+    <td colspan="<?php echo esc_html($total_cols) ?>" class="colspanchange">
         <?php _e("No Record(s) Found", 'contact-form-entries'); ?>
     </td>
   </tr>
@@ -561,7 +573,7 @@ $delete_link=$entry_link_f.'&'.vxcf_form::$id.'_action=delete&vx_action='.$nonce
   if($items>0){
   ?>
     <div class="crm_actions tablenav">
-  <div class="tablenav-pages"> <span id="paging_header" class="displaying-num"><?php _e('Displaying','contact-form-entries') ?> <span id="paging_range_min_header"><?php echo $data['min'] ?></span> - <span id="paging_range_max_header"><?php echo $data['max'] ?></span> of <span id="paging_total_header"><?php echo $data['items'] ?></span></span><?php echo $data['links'] ?></div>
+  <div class="tablenav-pages"> <span id="paging_header" class="displaying-num"><?php _e('Displaying','contact-form-entries') ?> <span id="paging_range_min_header"><?php echo esc_html($data['min']) ?></span> - <span id="paging_range_max_header"><?php echo esc_html($data['max']) ?></span> of <span id="paging_total_header"><?php echo esc_html($data['items']) ?></span></span><?php echo paginate_links($data['links']) ?></div>
     </div>
   <?php
   }
@@ -588,18 +600,18 @@ $delete_link=$entry_link_f.'&'.vxcf_form::$id.'_action=delete&vx_action='.$nonce
   foreach($fields_arr as $field){  
 ?>
 <div class="vx_td_border_bottom">
-<label for='vx_check_<?php echo $field['name'] ?>'><input type="checkbox" <?php if(isset($entry_fields[$field['name']])){echo 'checked="checked"';} ?> name="fields[<?php echo $field['name'] ?>]" id='vx_check_<?php echo $field['name'] ?>' > <?php echo $field['label'] ?></label></div>
+<label for='vx_check_<?php echo esc_html($field['name']) ?>'><input type="checkbox" <?php if(isset($entry_fields[$field['name']])){echo 'checked="checked"';} ?> name="fields[<?php echo esc_html($field['name']) ?>]" id='vx_check_<?php echo esc_html($field['name']) ?>' > <?php echo esc_html($field['label']) ?></label></div>
 <?php
   }}
 ?>
 </div>
 
 <div style="padding: 20px 20px 0px 20px;">
-  <button type="submit" title="<?php _e('Save','contact-form-entries') ?>" id="vx_colorbox_save" name="<?php echo vxcf_form::$id ?>_fields" class="button-primary button">
+  <button type="submit" title="<?php _e('Save','contact-form-entries') ?>" id="vx_colorbox_save" name="<?php echo esc_attr(vxcf_form::$id) ?>_fields" class="button-primary button">
     <span class="reg_ok"><i class="fa fa-check"></i> <?php  _e('Save','contact-form-entries') ?></span>
   <span class="reg_proc"><i class="fa fa-refresh fa-spin"></i> <?php _e('Saving ...','contact-form-entries') ?></span>
   </button> 
-    &nbsp; &nbsp; &nbsp;<button type="button" title="<?php _e('Cancel','contact-form-entries') ?>" name="<?php echo vxcf_form::$id ?>_cancel" id="vx_colorbox_close" class="button"><i class="fa fa-times"></i> <?php _e('Cancel','contact-form-entries') ?></button> 
+    &nbsp; &nbsp; &nbsp;<button type="button" title="<?php _e('Cancel','contact-form-entries') ?>" name="<?php echo esc_attr(vxcf_form::$id) ?>_cancel" id="vx_colorbox_close" class="button"><i class="fa fa-times"></i> <?php _e('Cancel','contact-form-entries') ?></button> 
 </div>
 </form>
 </div>
@@ -607,7 +619,7 @@ $delete_link=$entry_link_f.'&'.vxcf_form::$id.'_action=delete&vx_action='.$nonce
 </div>
 
  <script type="text/javascript">
-    var vx_print_link='<?php echo admin_url( 'admin-ajax.php' ).'?action=print_'.vxcf_form::$id.'&form_id='.$form_id; ?>';
+    var vx_print_link='<?php echo esc_url_raw(admin_url( 'admin-ajax.php' ).'?action=print_'.vxcf_form::$id.'&form_id='.$form_id); ?>';
     var vx_crm_ajax='<?php echo wp_create_nonce("vx_crm_ajax") ?>';
     
   (function( $ ) {
@@ -632,7 +644,7 @@ $delete_link=$entry_link_f.'&'.vxcf_form::$id.'_action=delete&vx_action='.$nonce
 
  $("#entries_form").change(function(){
       var form_id=$(this).val();
-     var link='<?php echo $entries_link ?>'; 
+     var link='<?php echo esc_url_raw($entries_link) ?>'; 
       if(form_id){
       link+='&form_id='+form_id; 
       }
@@ -749,7 +761,7 @@ $(document).on("click",".toggle_star",function(e){
  star.addClass('crm_star_yellow');    
  star.removeClass('crm_star_black');        
  }
-$.post(ajaxurl,{action:'actions_<?php echo vxcf_form::$id ?>',id:id,status:status,action2:'toggle_star',vx_crm_ajax:vx_crm_ajax},function(res){
+$.post(ajaxurl,{action:'actions_<?php echo esc_attr(vxcf_form::$id) ?>',id:id,status:status,action2:'toggle_star',vx_crm_ajax:vx_crm_ajax},function(res){
 
   });
 });
