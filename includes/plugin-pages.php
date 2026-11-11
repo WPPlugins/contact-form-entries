@@ -243,7 +243,7 @@ $fields=vxcf_form::$form_fields;
 $fields=vxcf_form::get_form_fields($form_id); 
 }
 
-//var_dump($leads,$fields);die();                              
+//var_dump($leads);die();                              
 include_once(vxcf_form::$path . "templates/print.php");
 exit;  
 } 
@@ -1180,7 +1180,7 @@ if($type == 'file' ){
 //delete files
 $files=array();
 if(!empty($detail[$name]['value']) ){
-    $db_files= maybe_unserialize($detail[$name]['value']);
+    $db_files= $detail[$name]['value'];
      if(is_serialized($db_files)){
            $db_files=unserialize($db_files, array('allowed_classes' => false));
          }
@@ -1190,11 +1190,11 @@ if(!empty($detail[$name]['value']) ){
         }
           if(is_array($db_files)){
           foreach($db_files as $k=>$file){
-if(!isset($_POST['files_'.$name][$k])){   
+if(!isset($_POST['files_'.$name][$k])){  
     //delete old file
-    if( file_exists($upload['dir'].$file)){
-        
-    @unlink($upload['dir'].$file);    
+   $real_file=realpath($upload['dir'].$file);
+    if( file_exists($real_file) && strpos($real_file,'/crm_perks_uploads/') !== false){      
+    @unlink($real_file);    
     }    
                }else{ 
              $files[]=$file;      
